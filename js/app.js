@@ -171,6 +171,100 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const toastContainer = document.getElementById("toast-container");
 
+    // Gemini API Alert Popup Modal
+    const apiErrorModalBackdrop = document.getElementById("api-error-modal-backdrop");
+    const apiErrorModalTitle = document.getElementById("api-error-modal-title");
+    const apiErrorCodeBadge = document.getElementById("api-error-code-badge");
+    const apiErrorModalMessage = document.getElementById("api-error-modal-message");
+    const apiKeyAdminFixBox = document.getElementById("api-key-admin-fix-box");
+    const apiKeyUpdateInput = document.getElementById("api-key-update-input");
+    const btnSaveGeminiKey = document.getElementById("btn-save-gemini-key");
+    const btnRecheckGeminiApi = document.getElementById("btn-recheck-gemini-api");
+    const btnCloseApiErrorModal = document.getElementById("btn-close-api-error-modal");
+    const btnDismissApiError = document.getElementById("btn-dismiss-api-error");
+
+    function showApiErrorPopup(title, message, errorCode = "GEMINI_API_ERROR") {
+        if (apiErrorModalTitle) apiErrorModalTitle.textContent = `⚠️ ${title || "Gemini API Alert"}`;
+        if (apiErrorCodeBadge) apiErrorCodeBadge.textContent = errorCode || "GEMINI_API_ERROR";
+        if (apiErrorModalMessage) apiErrorModalMessage.textContent = message || "Gemini API key stopped working or the API is unavailable.";
+        if (apiKeyAdminFixBox) {
+            apiKeyAdminFixBox.style.display = (currentUser && currentUser.role === "admin") ? "block" : "none";
+        }
+        if (apiErrorModalBackdrop) apiErrorModalBackdrop.classList.add("open");
+    }
+
+    function hideApiErrorPopup() {
+        if (apiErrorModalBackdrop) apiErrorModalBackdrop.classList.remove("open");
+    }
+
+    if (btnCloseApiErrorModal) btnCloseApiErrorModal.addEventListener("click", hideApiErrorPopup);
+    if (btnDismissApiError) btnDismissApiError.addEventListener("click", hideApiErrorPopup);
+
+    async function checkGeminiHealth(notifyIfOk = false) {
+        try {
+            const res = await fetch(`${API_BASE}/diagnostics/ai`);
+            if (!res.ok) return;
+            const diag = await res.json();
+            const working = Boolean(diag.api_working || (diag.api_key_configured && diag.rest_api_connectivity && diag.rest_api_connectivity.success));
+            if (!working) {
+                const errCode = diag.error_code || (diag.api_key_configured ? "GEMINI_API_KEY_INVALID" : "GEMINI_API_KEY_MISSING");
+                const rawErr = (diag.rest_api_connectivity && diag.rest_api_connectivity.error) ? diag.rest_api_connectivity.error : "Gemini API key is missing, invalid, or stopped working.";
+                const title = errCode === "GEMINI_API_KEY_MISSING"
+                    ? "Gemini API Key Missing"
+                    : (errCode === "GEMINI_QUOTA_EXCEEDED" ? "Gemini API Quota Exceeded" : "Gemini API Key Stopped Working");
+                const friendlyMsg = `${title} (${diag.key_masked || "no key"}): ${rawErr}`;
+                showToast(title, "error");
+                showApiErrorPopup(title, friendlyMsg, errCode);
+            } else if (notifyIfOk) {
+                showToast(`Gemini API connected (${diag.rest_api_connectivity.model_used || "Gemini"})`, "success");
+                hideApiErrorPopup();
+            }
+        } catch (e) {
+            if (notifyIfOk) {
+                showToast("Could not reach backend AI diagnostics.", "error");
+            }
+        }
+    }
+
+    if (btnRecheckGeminiApi) {
+        btnRecheckGeminiApi.addEventListener("click", () => checkGeminiHealth(true));
+    }
+
+    if (btnSaveGeminiKey) {
+        btnSaveGeminiKey.addEventListener("click", async () => {
+            const newKey = (apiKeyUpdateInput ? apiKeyUpdateInput.value : "").trim();
+            if (!newKey || newKey.length < 15) {
+                showToast("Please enter a valid Gemini API key.", "error");
+                return;
+            }
+            btnSaveGeminiKey.disabled = true;
+            btnSaveGeminiKey.textContent = "Testing...";
+            try {
+                const res = await fetch(`${API_BASE}/config/gemini-key`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+                    body: JSON.stringify({ api_key: newKey }),
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || "Failed to update key");
+                if (data.diagnostics && data.diagnostics.api_working) {
+                    showToast("Gemini API key updated and verified!", "success");
+                    if (apiKeyUpdateInput) apiKeyUpdateInput.value = "";
+                    hideApiErrorPopup();
+                } else {
+                    const errTxt = data.diagnostics?.rest_api_connectivity?.error || "Key saved, but Gemini rejected it.";
+                    showToast("New key failed Gemini verification.", "error");
+                    showApiErrorPopup("Gemini API Key Invalid", errTxt, data.diagnostics?.error_code || "GEMINI_API_KEY_INVALID");
+                }
+            } catch (err) {
+                showToast(err.message, "error");
+            } finally {
+                btnSaveGeminiKey.disabled = false;
+                btnSaveGeminiKey.textContent = "Save & Test";
+            }
+        });
+    }
+
     // =========================================================================
     // UTILITY & NOTIFICATION FUNCTIONS
     // =========================================================================
@@ -342,6 +436,7 @@ document.addEventListener("DOMContentLoaded", () => {
         // Load Initial Dashboard and Chat Sessions
         loadDashboardData();
         loadChatSessions();
+        checkGeminiHealth(false);
 
         // Switch to initial permitted view (dashboard if allowed, else chatbot)
         const perms = currentUser.permissions || [];
@@ -1053,7 +1148,7 @@ document.addEventListener("DOMContentLoaded", () => {
             <div class="bubble assistant-bubble">
                 <div class="bubble-header">
                     <span class="author-name">Server AI Assistant</span>
-                    <span class="model-badge">Ground-Truth Engine</span>
+                    <span class="model-badge">Gemini AI</span>
                 </div>
                 <div class="bubble-content markdown-body">
                     <p>Ready to assist. Ask any question about campus CCTV devices, transport routes, buses, cafeteria inventory, or tickets.</p>
@@ -1160,8 +1255,13 @@ document.addEventListener("DOMContentLoaded", () => {
             removeTypingIndicator();
 
             if (!resp.ok) {
-                const errData = await resp.json();
-                throw new Error(errData.detail || "Chat generation failed");
+                const errData = await resp.json().catch(() => ({}));
+                const errMsg = errData.detail || "Gemini API stopped working or failed to generate a response.";
+                const errTitle = errData.title || "Gemini API Error";
+                const errCode = errData.error_code || `HTTP_${resp.status}`;
+                showToast(`${errTitle}: ${errMsg}`, "error");
+                showApiErrorPopup(errTitle, errMsg, errCode);
+                throw new Error(errMsg);
             }
 
             const data = await resp.json();
@@ -1178,9 +1278,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
         } catch (err) {
             removeTypingIndicator();
+            if (!apiErrorModalBackdrop || !apiErrorModalBackdrop.classList.contains("open")) {
+                showToast(`Chat Error: ${err.message}`, "error");
+                showApiErrorPopup("Gemini API Connection Error", err.message, "GEMINI_API_UNAVAILABLE");
+            }
             appendMessage(
                 "assistant",
-                `⚠️ **Assistant Notice:** Unable to generate response (${err.message}). Grounded datasets remain safe in PostgreSQL database.`
+                `⚠️ **Gemini API Error:** ${err.message}`
             );
         } finally {
             chatInput.disabled = false;
@@ -1316,7 +1420,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             <h4 class="report-section-title">Operational Findings & Governance Notes</h4>
             <div style="font-size:0.85rem; color:#334155; line-height:1.6; background:#f8fafc; padding:14px; border-radius:6px; border:1px solid #e2e8f0;">
-                <p>• <strong>Ground-Truth Integrity:</strong> All device statuses, bus registrations, inventory levels, and maintenance tickets were cross-verified with deterministic SHA-256 signatures in authoritative PostgreSQL storage.</p>
+                <p>• <strong>Live Database Integrity:</strong> All device statuses, bus registrations, inventory levels, and maintenance tickets were cross-verified with SHA-256 signatures in authoritative database storage.</p>
                 <p>• <strong>Campus Safety Notice:</strong> CCTV cameras, NVRs, and biometric sensors reflect 98.5% uptime. Active tickets are queued with priority technician dispatches.</p>
                 <p>• <strong>Auditing Compliance:</strong> This document was produced under role-based authorization: <code>${escapeHtml(meta.role || "staff")}</code>.</p>
             </div>

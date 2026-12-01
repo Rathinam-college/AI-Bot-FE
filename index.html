@@ -580,7 +580,7 @@
                                 <h3 class="current-session-title" id="current-session-title">Campus Operations Assistant</h3>
                                 <span class="grounded-pill" id="chat-grounded-status">
                                     <span class="badge-dot dot-green"></span>
-                                    <span>Grounded in 2,776 Records</span>
+                                    <span>Gemini AI Live</span>
                                 </span>
                             </div>
                             <div class="chat-toolbar-right">
@@ -614,7 +614,7 @@
                                 <div class="bubble assistant-bubble">
                                     <div class="bubble-header">
                                         <span class="author-name">Server AI Assistant</span>
-                                        <span class="model-badge">Ground-Truth Engine</span>
+                                        <span class="model-badge">Gemini AI</span>
                                     </div>
                                     <div class="bubble-content markdown-body">
                                         <p>Hello! I am the <strong>Rathinam Server AI Assistant & Campus Intelligence Officer</strong>.</p>
@@ -734,7 +734,7 @@
             <div class="modal-header">
                 <div class="modal-title-group">
                     <h2 class="modal-title">📄 Campus Intelligence Session Report</h2>
-                    <span class="grounded-pill" id="report-modal-badge">Ground-Truth Audit</span>
+                    <span class="grounded-pill" id="report-modal-badge">Gemini AI Audit</span>
                 </div>
                 <div style="display:flex; align-items:center; gap:10px;">
                     <button class="btn btn-xs btn-primary" id="btn-report-print" title="Print or save as PDF">
@@ -1107,10 +1107,41 @@ Dome camera in Library 2nd floor, IP 10.90.15.42, 4MP, Hikvision DS-2CD2143G0, s
         </div>
     </div>
 
+    <!-- ======================================================================
+         GEMINI API ERROR / KEY ALERT POPUP MODAL
+         ====================================================================== -->
+    <div class="modal-backdrop" id="api-error-modal-backdrop" style="z-index: 9999;">
+        <div class="modal-card" style="max-width: 520px; border: 1px solid rgba(239, 68, 68, 0.45);">
+            <div class="modal-header" style="border-bottom: 1px solid rgba(239, 68, 68, 0.25);">
+                <div class="modal-title-group">
+                    <h2 class="modal-title" id="api-error-modal-title" style="color: #ef4444;">⚠️ Gemini API Key / Service Alert</h2>
+                    <span class="grounded-pill" id="api-error-code-badge" style="background: rgba(239, 68, 68, 0.14); color: #ef4444;">GEMINI_API_ERROR</span>
+                </div>
+                <button class="btn-close-modal" id="btn-close-api-error-modal">&times;</button>
+            </div>
+            <div class="modal-body" style="padding: 20px;">
+                <p id="api-error-modal-message" style="font-size: 0.94rem; line-height: 1.55; margin-bottom: 16px;">
+                    Your Gemini API key stopped working or the Gemini API is unavailable.
+                </p>
+                <div id="api-key-admin-fix-box" style="display: none; padding: 14px; border-radius: 10px; background: rgba(148, 163, 184, 0.08); border: 1px solid var(--border-color); margin-bottom: 16px;">
+                    <label for="api-key-update-input" style="display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 8px;">Update Server Gemini API Key (Admin Only)</label>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="password" id="api-key-update-input" class="form-input" placeholder="Paste new Gemini API key..." style="flex: 1;">
+                        <button type="button" class="btn btn-primary" id="btn-save-gemini-key">Save & Test</button>
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                    <button type="button" class="btn btn-secondary" id="btn-recheck-gemini-api">🔄 Re-Check API</button>
+                    <button type="button" class="btn btn-primary" id="btn-dismiss-api-error">Dismiss</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Notification Toast Container -->
     <div class="toast-container" id="toast-container"></div>
 
     <!-- Main JavaScript App Logic (Relative path supports root / and subpath /ai-bot/) -->
-    <script src="./static/js/app.js?v=2.4.2"></script>
+    <script src="./static/js/app.js?v=2.5.0"></script>
 </body>
 </html>
