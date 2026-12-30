@@ -13,6 +13,7 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    open: "/app.html",
     proxy: {
       "/api": {
         target: "http://127.0.0.1:8000",
@@ -28,5 +29,8 @@ export default defineConfig({
     outDir: "dist",
     sourcemap: false,
     emptyOutDir: true,
+    rollupOptions: {
+      input: path.resolve(__dirname, "app.html"),
+    },
   },
 });
