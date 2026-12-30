@@ -1,53 +1,32 @@
-# 🎨 AI-Bot Frontend (`AI-Bot-FE`)
+# Rathinam AI Assistant — Frontend (`AI-Bot-FE`)
 
-Production-ready, responsive, glassmorphic dark-theme Frontend for the Rathinam College AI Assistant & Data Sync Platform.
+Modern React 18 + TypeScript + Vite + Tailwind CSS v4 frontend for the Campus Server AI Assistant & Operations Hub.
 
----
+## Features
+- **Operations Dashboard**: Live KPIs across CCTV, Food, and Transport with Recharts visualizations and sync history.
+- **AI Assistant Chat**: Collapsible session sidebar, `react-markdown` + `remark-gfm` rich replies, report export, and actionable Gemini API diagnostics.
+- **Executive Audit Reports**: Monthly audit summary, CSV export, and procurement demand forecasting.
+- **Records Inspector**: Searchable, filterable multi-DB record browser with JSON payload modal.
+- **Sync & Backups**: Manual Refresh Point sync, HexTorq Cloud Console backup mirroring, Food Tracker live sync, SQL/ZIP uploader, and DB management.
+- **RBAC User Control**: Manage team accounts, departments, roles, and granular permissions.
+- **Dark / Light Theme**: Class-based Tailwind theme with `localStorage` persistence.
 
-## 🌟 Highlights
+## Development
 
-- **Modern Glassmorphic Dark UI**: Custom-tailored dark theme with subtle gradients, CSS glass cards, and micro-animations.
-- **Interactive Chat Assistant**: Streaming response bubbles with markdown rendering, copy buttons, and timestamped messaging.
-- **Real-Time Data Sync Badges**: Live indicators tracking `[ Inserted ]`, `[ Updated ]`, and `[ Skipped ]` differential upserts.
-- **SQLite Data Inspector Modal**: Integrated view for exploring synchronized records across connected enterprise apps (CCTV, Food Tracker, Transport).
-- **SQL Backup Uploader**: In-browser backup file upload and database restoration workflow.
-- **Test Runner Bar**: Quick simulated testing tools for 401 token refresh and service failovers.
-
----
-
-## 📁 Repository Structure
-
-```
-.
-├── index.html        # Primary HTML interface (Chatbot, Refresh Sync, SQLite Inspector, Test Runner)
-├── css/
-│   └── style.css     # Glassmorphic dark-theme styles, responsive flex/grid layouts, animations
-├── js/
-│   └── app.js        # Dynamic UI logic, real-time metrics, streaming chat, modal management
-├── .gitignore        # Git ignore rules
-└── README.md         # Frontend documentation
-```
-
----
-
-## 🚀 Getting Started
-
-### 1. Standalone / Live Preview
-You can preview the interface directly using any static web server:
 ```bash
-# Using Python
-python -m http.server 3000
-
-# Using Node / npx serve
-npx serve .
+npm install
+npm run dev
 ```
 
-### 2. Integration with Chatbot Backend
-When served with the backend FastAPI service:
-- The UI is served at `http://127.0.0.1:8000/`
-- Connects directly to backend endpoints:
-  - `POST /api/chat` - AI chat ground-truth answers
-  - `POST /api/refresh` - Refresh point sync engine
-  - `GET /api/metrics` - Live SQLite database statistics
-  - `POST /api/upload-sql-backup` - SQL dump ingestion
+The Vite dev server runs on `http://localhost:5173` and proxies `/api` and `/health` to the FastAPI backend at `http://127.0.0.1:8000`.
 
+## Production Build
+
+```bash
+npm run build
+```
+
+Outputs static assets to `dist/`.
+
+## Legacy Assets
+The original vanilla HTML/CSS/JS assets remain preserved in `css/` and `js/` for reference until the React rebuild is fully promoted.
