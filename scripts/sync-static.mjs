@@ -13,8 +13,12 @@ if (!fs.existsSync(distHtml)) {
   throw new Error(`Missing build output: ${distHtml}`);
 }
 
-fs.copyFileSync(distHtml, rootHtml);
+const html = fs
+  .readFileSync(distHtml, "utf8")
+  .replaceAll('src="./assets/', 'src="./static/assets/')
+  .replaceAll('href="./assets/', 'href="./static/assets/');
+fs.writeFileSync(rootHtml, html, "utf8");
 fs.rmSync(rootAssets, { recursive: true, force: true });
 fs.cpSync(distAssets, rootAssets, { recursive: true });
 
-console.log("Synced compiled static bundle: dist/app.html -> index.html & dist/assets -> assets/");
+console.log("Synced compiled static bundle: dist/app.html -> index.html (./static/assets/) & dist/assets -> assets/");
